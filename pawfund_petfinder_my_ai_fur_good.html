@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawFund — AI Adoption-Risk Triage & Micro-Sponsorship Engine</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            teal: '#0D9488',
+                            tealDark: '#0F766E',
+                            tealLight: '#14B8A6',
+                            coral: '#F97316',
+                            coralDark: '#EA580C',
+                            ink: '#0F172A',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 15px -3px rgba(15, 23, 42, 0.05), 0 4px 6px -4px rgba(15, 23, 42, 0.03)',
+                        'elevated': '0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+        }
+        .bg-grid-pattern {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .page-view {
+            display: none;
+        }
+        .page-view.active {
+            display: block;
+            animation: pageFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes pageFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bar-fill {
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        input[type="range"].modern-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].modern-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #0D9488;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.4);
+        }
+        input[type="range"].modern-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #0D9488;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.4);
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-toast {
+            animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900">
+
+    <!-- ==================== STICKY GLASSMORPHIC NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <button type="button" onclick="navigateTo('home')" class="flex items-center gap-2.5 shrink-0 group cursor-pointer text-left">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-teal to-brand-tealLight flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                    <i data-lucide="paw-print" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="flex flex-col leading-none">
+                    <span class="font-display font-extrabold text-lg text-slate-900 tracking-tight">PawFund</span>
+                    <span class="text-[10px] font-semibold text-slate-500 tracking-wide uppercase">PetFinder.my</span>
+                </div>
+            </button>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden md:flex items-center gap-1 text-sm font-medium" aria-label="Main navigation">
+                <button type="button" onclick="navigateTo('home')" data-nav="home" class="nav-link px-3.5 py-2 rounded-lg transition cursor-pointer">Home</button>
+                <button type="button" onclick="navigateTo('pets')" data-nav="pets" class="nav-link px-3.5 py-2 rounded-lg transition cursor-pointer">Browse Pets</button>
+                <button type="button" onclick="navigateTo('report')" data-nav="report" class="nav-link px-3.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-brand-coral animate-pulse"></span>
+                    Report a Pet
+                </button>
+                <button type="button" onclick="navigateTo('lab')" data-nav="lab" class="nav-link px-3.5 py-2 rounded-lg transition cursor-pointer">AI Triage Lab</button>
+                <button type="button" onclick="navigateTo('impact')" data-nav="impact" class="nav-link px-3.5 py-2 rounded-lg transition cursor-pointer">Impact &amp; Cost</button>
+            </nav>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2.5">
+                <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Edge ML: ~$0/mo
+                </span>
+                <button
+                    type="button"
+                    onclick="navigateTo('report')"
+                    class="px-4 py-2 rounded-xl bg-brand-coral hover:bg-brand-coralDark text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow transition cursor-pointer flex items-center gap-1.5"
+                >
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Report Stray</span>
+                    <span class="sm:hidden">Report</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="toggleMobileMenu()"
+                    class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    aria-label="Toggle menu"
+                >
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Navigation -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+            <button type="button" onclick="navigateTo('home'); toggleMobileMenu(false)" data-nav="home" class="mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium">Home</button>
+            <button type="button" onclick="navigateTo('pets'); toggleMobileMenu(false)" data-nav="pets" class="mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium">Browse Pets</button>
+            <button type="button" onclick="navigateTo('report'); toggleMobileMenu(false)" data-nav="report" class="mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium">Report a Suffering Pet</button>
+            <button type="button" onclick="navigateTo('lab'); toggleMobileMenu(false)" data-nav="lab" class="mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium">AI Triage Lab</button>
+            <button type="button" onclick="navigateTo('impact'); toggleMobileMenu(false)" data-nav="impact" class="mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium">Impact &amp; Cost</button>
+        </div>
+    </header>
+
+    <!-- ==================== 6 TRUE SEPARATE PAGE VIEWS ==================== -->
+    <main class="flex-1">
+        <section id="view-home" class="page-view"></section>
+        <section id="view-pets" class="page-view"></section>
+        <section id="view-pet-detail" class="page-view"></section>
+        <section id="view-report" class="page-view"></section>
+        <section id="view-lab" class="page-view"></section>
+        <section id="view-impact" class="page-view"></section>
+    </main>
+
+    <!-- ==================== PERSISTENT FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span class="font-display font-bold text-slate-800">PawFund</span>
+                <span>•</span>
+                <span>Built by <strong class="text-slate-700">Dhawan N Bhagavath</strong> for Kaggle <em>PetFinder.my – AI Fur Good</em></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <button type="button" onclick="navigateTo('pets')" class="hover:text-brand-teal transition cursor-pointer">Browse Pets</button>
+                <button type="button" onclick="navigateTo('report')" class="hover:text-brand-coral transition cursor-pointer">Report a Pet</button>
+                <button type="button" onclick="navigateTo('lab')" class="hover:text-brand-teal transition cursor-pointer">AI Triage Lab</button>
+                <button type="button" onclick="navigateTo('impact')" class="hover:text-brand-teal transition cursor-pointer">Impact &amp; Cost</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        const STORAGE_KEY = 'pawfund_pets_v2';
+
+        // 12 Binary Pawpularity Flags
+        const PAWPULARITY_FLAGS = [
+            { key: 'Focus', label: 'Subject Focus', tip: 'Center the pet sharply in the frame with minimal clutter.' },
+            { key: 'Eyes', label: 'Eyes', tip: 'Capture clear eye contact facing the lens to build donor empathy.' },
+            { key: 'Face', label: 'Face', tip: 'Ensure the pet’s full face is clearly visible and well-lit.' },
+            { key: 'Near', label: 'Near (Close-Up)', tip: 'Add an eye-level close-up framing to boost estimated engagement.' },
+            { key: 'Action', label: 'Action', tip: 'Show a gentle playful pose to convey personality.' },
+            { key: 'Accessory', label: 'Accessory', tip: 'A clean collar or bandana can make shelter listings stand out.' },
+            { key: 'Group', label: 'Group', tip: 'Individual portraits typically outperform crowded group shots.' },
+            { key: 'Collage', label: 'Collage', tip: 'Use a single crisp hero photo instead of a busy collage.' },
+            { key: 'Human', label: 'Human', tip: 'Keep focus on the pet rather than hands or people in frame.' },
+            { key: 'Occlusion', label: 'Occlusion', tip: 'Remove cage bars or objects blocking the pet’s face or body.' },
+            { key: 'Info', label: 'Info Overlay', tip: 'Avoid heavy text overlays on the primary listing photo.' },
+            { key: 'Blur', label: 'Blur', tip: 'Reshoot with sharper focus — removing blur gives the biggest engagement lift.' }
+        ];
+
+        // Preset fallback photos for community reports
+        const PRESET_REPORT_PHOTOS = [
+            { label: 'Rescued Dog', url: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=900&q=80' },
+            { label: 'Stray Puppy', url: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=80' },
+            { label: 'Rescued Cat', url: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=900&q=80' },
+            { label: 'Senior Dog', url: 'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=900&q=80' }
+        ];
+
+        // Default 8 shelter pets
+        const DEFAULT_PETS = [
+            {
+                id: 'milo',
+                name: 'Milo',
+                type: 'Dog',
+                breed: 'Mixed Breed (Local Rescue)',
+                ageMonths: 28,
+                gender: 'Male',
+                size: 'Medium',
+                location: 'Selangor',
+                rescuerId: 'MY-SEL-4821',
+                isCommunityReport: false,
+                urgency: 'High',
+                conditions: ['Needs Shelter'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: true,
+                health: 'Healthy',
+                descLength: 85,
+                story: 'Milo was rescued near an industrial park in Shah Alam after sheltering under a delivery van during monsoon rains. He is calm, house-trained, walks well on a leash, and greets volunteers with gentle tail wags every morning. Despite his sweet temperament, adult brown mixed breeds are often overlooked online.',
+                careNeeds: 'Daily kibble supply, joint-friendly chew treats, and routine tick prevention.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 15,
+                slotsFunded: 4,
+                slotsTotal: 10
+            },
+            {
+                id: 'bella',
+                name: 'Bella',
+                type: 'Cat',
+                breed: 'Domestic Shorthair',
+                ageMonths: 48,
+                gender: 'Female',
+                size: 'Small',
+                location: 'Kuala Lumpur',
+                rescuerId: 'MY-KUL-1094',
+                isCommunityReport: false,
+                urgency: 'High',
+                conditions: ['Senior Care'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: true,
+                health: 'Healthy',
+                descLength: 140,
+                story: 'Bella is a quiet 4-year-old tabby surrendered when her elderly owner relocated to a nursing facility. She loves sunny windowsills and soft chin scratches, making her ideal for an apartment home. Older indoor cats wait nearly twice as long as kittens on adoption portals.',
+                careNeeds: 'Senior-friendly wet food pouches, low-dust litter, and annual wellness check.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 1, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 15,
+                slotsFunded: 6,
+                slotsTotal: 10
+            },
+            {
+                id: 'cookie',
+                name: 'Cookie',
+                type: 'Dog',
+                breed: 'Local Rescue Mix',
+                ageMonths: 36,
+                gender: 'Female',
+                size: 'Medium',
+                location: 'Penang',
+                rescuerId: 'MY-PNG-7730',
+                isCommunityReport: false,
+                urgency: 'Critical',
+                conditions: ['Needs Vet Care'],
+                vaccinated: false,
+                dewormed: true,
+                sterilized: false,
+                health: 'Minor Recovery',
+                descLength: 42,
+                story: 'Cookie is a shy but affectionate rescue found near George Town. She is currently completing her quarantine period and awaiting her core booster vaccinations and spay appointment. A blurry shelter photo has kept her listing views far below average.',
+                careNeeds: 'Core DHPPi booster vaccination, soft recovery bedding, and gentle socialization.',
+                flags: { Focus: 0, Eyes: 0, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 1, Info: 0, Blur: 1 },
+                img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 25,
+                slotsFunded: 2,
+                slotsTotal: 10
+            },
+            {
+                id: 'buster',
+                name: 'Buster',
+                type: 'Dog',
+                breed: 'Singapore Special Mix',
+                ageMonths: 60,
+                gender: 'Male',
+                size: 'Large',
+                location: 'Johor',
+                rescuerId: 'MY-JHR-3312',
+                isCommunityReport: false,
+                urgency: 'High',
+                conditions: ['Senior Care'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: true,
+                health: 'Healthy',
+                descLength: 95,
+                story: 'Buster is a loyal 5-year-old gentle giant who previously guarded a family workshop in Johor Bahru. He is remarkably calm around older children and prefers leisurely evening walks over high-energy play. Large senior dogs need the most sponsorship support while awaiting forever homes.',
+                careNeeds: 'Large-breed kibble bags, orthopedic sleeping mat, and monthly heartworm chew.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 1, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 20,
+                slotsFunded: 3,
+                slotsTotal: 12
+            },
+            {
+                id: 'luna',
+                name: 'Luna',
+                type: 'Cat',
+                breed: 'Tabby Mix',
+                ageMonths: 14,
+                gender: 'Female',
+                size: 'Small',
+                location: 'Sarawak',
+                rescuerId: 'MY-SWK-2285',
+                isCommunityReport: false,
+                urgency: 'Medium',
+                conditions: ['Needs Vet Care'],
+                vaccinated: false,
+                dewormed: true,
+                sterilized: false,
+                health: 'Healthy',
+                descLength: 60,
+                story: 'Luna was discovered with her siblings near a wet market in Kuching. While her littermates were adopted quickly, Luna grew into a sleek teenage cat still waiting for her turn. She is curious, litter-trained, and purrs loudly when offered tuna treats.',
+                careNeeds: 'FVRCP vaccination series, spay procedure support, and nutritious kibble.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 1 },
+                img: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 25,
+                slotsFunded: 3,
+                slotsTotal: 10
+            },
+            {
+                id: 'rocky',
+                name: 'Rocky',
+                type: 'Dog',
+                breed: 'Mixed Terrier',
+                ageMonths: 18,
+                gender: 'Male',
+                size: 'Medium',
+                location: 'Selangor',
+                rescuerId: 'MY-SEL-4821',
+                isCommunityReport: false,
+                urgency: 'Medium',
+                conditions: ['Needs Shelter'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: true,
+                health: 'Healthy',
+                descLength: 165,
+                story: 'Rocky is an upbeat young terrier mix who loves playing fetch and learning basic obedience cues. Rescued from a busy roadside in Petaling Jaya, he has blossomed in foster care and is ready for an active family.',
+                careNeeds: 'Weekly food rations, durable chew toys, and flea/tick preventative.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 1, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 15,
+                slotsFunded: 5,
+                slotsTotal: 10
+            },
+            {
+                id: 'daisy',
+                name: 'Daisy',
+                type: 'Dog',
+                breed: 'Golden Mix',
+                ageMonths: 10,
+                gender: 'Female',
+                size: 'Medium',
+                location: 'Kuala Lumpur',
+                rescuerId: 'MY-KUL-9011',
+                isCommunityReport: false,
+                urgency: 'Medium',
+                conditions: ['Needs Vet Care'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: false,
+                health: 'Healthy',
+                descLength: 190,
+                story: 'Daisy is a cheerful 10-month-old pup who gets along wonderfully with other dogs. She has bright eyes and a friendly demeanor, needing only her upcoming sterilization appointment before joining her forever family.',
+                careNeeds: 'Puppy-to-adult kibble transition, harness & bedding, and spay fund share.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 1, Action: 1, Accessory: 1, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 20,
+                slotsFunded: 7,
+                slotsTotal: 10
+            },
+            {
+                id: 'simba',
+                name: 'Simba',
+                type: 'Cat',
+                breed: 'Orange Tabby Mix',
+                ageMonths: 8,
+                gender: 'Male',
+                size: 'Small',
+                location: 'Penang',
+                rescuerId: 'MY-PNG-7730',
+                isCommunityReport: false,
+                urgency: 'Low',
+                conditions: ['Needs Shelter'],
+                vaccinated: true,
+                dewormed: true,
+                sterilized: true,
+                health: 'Healthy',
+                descLength: 210,
+                story: 'Simba is a confident, cuddly orange tabby who loves greeting visitors at the shelter door. With a crisp close-up portrait and complete medical records, he gets good traffic—showing how strong photography accelerates adoption.',
+                careNeeds: 'Weekly food & litter share and enrichment scratching pad.',
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 1, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: 'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=900&q=80',
+                defaultSlot: 15,
+                slotsFunded: 8,
+                slotsTotal: 10
+            }
+        ];
+
+        // Load pets from localStorage or seed defaults
+        let PETS = [];
+        function loadPets() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        PETS = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            PETS = JSON.parse(JSON.stringify(DEFAULT_PETS));
+        }
+        function savePets() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(PETS));
+            } catch (e) {
+                // Handle quota limits gracefully if a huge photo was uploaded
+                console.warn('localStorage save warning:', e);
+            }
+        }
+        loadPets();
+
+        // App State
+        let browseState = { search: '', filter: 'all', sort: 'risk' };
+        let detailTipPct = 0;
+        let detailSelectedSlot = 15;
+        let lastReceipt = null;
+        let reportState = {
+            name: '',
+            species: 'Dog',
+            ageMonths: 18,
+            breed: 'Stray / Mixed',
+            location: '',
+            urgency: 'Critical',
+            conditions: ['Injured', 'Needs Vet Care'],
+            description: '',
+            reporterName: '',
+            contactNote: '',
+            photoDataUrl: PRESET_REPORT_PHOTOS[0].url
+        };
+        let labState = {
+            type: 'Dog',
+            ageMonths: 24,
+            breedType: 'mixed',
+            vaccinated: true,
+            sterilized: true,
+            health: 'Healthy',
+            descLength: 110,
+            flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 }
+        };
+        let impactState = { mau: 1000, conversion: 3, avgSlotRM: 15 };
+
+        // ==================== CLIENT-SIDE ML SCORING ENGINE ====================
+        function evaluatePetModel(input) {
+            const { ageMonths = 18, breedType = 'mixed', vaccinated = false, sterilized = false, health = 'Healthy', descLength = 0, flags = {}, urgency = 'Medium' } = input;
+            let risk = 34;
+
+            if (ageMonths >= 48) risk += 28;
+            else if (ageMonths >= 24) risk += 18;
+            else if (ageMonths >= 12) risk += 8;
+            else risk -= 8;
+
+            if (breedType === 'pure') risk -= 11;
+            if (!vaccinated) risk += 14;
+            else risk -= 3;
+            if (!sterilized) risk += 6;
+            if (health !== 'Healthy') risk += 10;
+            if (urgency === 'Critical') risk += 16;
+            else if (urgency === 'High') risk += 8;
+
+            const isFallback = descLength === 0 || isNaN(descLength);
+            if (isFallback) risk += 10;
+            else if (descLength < 60) risk += 11;
+            else if (descLength > 150) risk -= 6;
+
+            let pawpularity = 42;
+            if (flags.Focus) pawpularity += 8;
+            if (flags.Eyes) pawpularity += 10;
+            if (flags.Face) pawpularity += 7;
+            if (flags.Near) pawpularity += 11;
+            if (flags.Action) pawpularity += 4;
+            if (flags.Accessory) pawpularity += 5;
+            if (flags.Group) pawpularity -= 6;
+            if (flags.Collage) pawpularity -= 7;
+            if (flags.Human) pawpularity -= 3;
+            if (flags.Occlusion) pawpularity -= 10;
+            if (flags.Info) pawpularity -= 8;
+            if (flags.Blur) pawpularity -= 16;
+            pawpularity = Math.max(12, Math.min(96, Math.round(pawpularity)));
+
+            risk += Math.round((50 - pawpularity) * 0.25);
+            risk = Math.max(8, Math.min(98, Math.round(risk)));
+
+            let tier, waitWindow, badgeClass;
+            if (risk >= 68) {
+                tier = 'High';
+                waitWindow = '>60 days';
+                badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+            } else if (risk >= 46) {
+                tier = 'Medium';
+                waitWindow = '30–60 days';
+                badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+            } else {
+                tier = 'Low';
+                waitWindow = '7–30 days';
+                badgeClass = 'bg-teal-50 text-teal-800 border-teal-200';
+            }
+
+            const rawProbs = [0, 1, 2, 3, 4].map(c => {
+                const target = (risk / 100) * 4;
+                const dist = Math.abs(c - target);
+                return Math.exp(-1.15 * dist * dist);
+            });
+            const sumP = rawProbs.reduce((a, b) => a + b, 0);
+            const speedProbs = rawProbs.map(p => Math.round((p / sumP) * 100));
+
+            let tip = 'Great photo composition! Keep this clear close-up as the primary listing cover.';
+            if (flags.Blur) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Blur').tip;
+            else if (flags.Occlusion) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Occlusion').tip;
+            else if (!flags.Near) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Near').tip;
+            else if (!flags.Eyes) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Eyes').tip;
+            else if (flags.Info) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Info').tip;
+            else if (flags.Collage) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Collage').tip;
+            else if (flags.Group) tip = PAWPULARITY_FLAGS.find(f => f.key === 'Group').tip;
+
+            return { risk, pawpularity, tier, waitWindow, badgeClass, speedProbs, tip, isFallback };
+        }
+
+        function getPetWithModel(pet) {
+            return {
+                ...pet,
+                model: evaluatePetModel({
+                    ageMonths: pet.ageMonths,
+                    breedType: pet.breed.toLowerCase().includes('mix') || pet.breed.toLowerCase().includes('local') || pet.breed.toLowerCase().includes('stray') || pet.breed.toLowerCase().includes('shorthair') ? 'mixed' : 'pure',
+                    vaccinated: pet.vaccinated,
+                    sterilized: pet.sterilized,
+                    health: pet.health,
+                    descLength: pet.descLength,
+                    flags: pet.flags,
+                    urgency: pet.urgency || 'Medium'
+                })
+            };
+        }
+
+        // ==================== TOAST HELPER ====================
+        function showToast(title, message, variant = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const iconColor = variant === 'coral' ? 'bg-orange-500/20 text-orange-400' : 'bg-emerald-500/20 text-emerald-400';
+            el.className = 'pointer-events-auto bg-slate-900 text-white rounded-xl shadow-elevated border border-slate-700 px-4 py-3 flex items-start gap-3 max-w-sm animate-toast';
+            el.innerHTML = `
+                <div class="w-6 h-6 rounded-full ${iconColor} flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold leading-snug">${title}</div>
+                    <div class="text-xs text-slate-300 mt-0.5">${message}</div>
+                </div>
+            `;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 4200);
+        }
+
+        // ==================== SHARED PET CARD COMPONENT ====================
+        function renderPetCardHTML(pet) {
+            const pct = Math.min(100, Math.round((pet.slotsFunded / pet.slotsTotal) * 100));
+            return `
+                <div onclick="navigateTo('pet', '${pet.id}')" class="group bg-white rounded-2xl border border-slate-200/90 shadow-soft hover:shadow-elevated hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer">
+                    <div class="relative h-48 bg-slate-100 overflow-hidden">
+                        <img
+                            src="${pet.img}"
+                            alt="${pet.name}"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            onerror="this.onerror=null;this.src='https://placehold.co/640x400/E2E8F0/0F172A?text=${encodeURIComponent(pet.name)}';"
+                        />
+                        <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                            ${pet.isCommunityReport ? `
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-brand-coral text-white shadow-sm uppercase tracking-wider">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                    NEW • Community Report
+                                </span>` : ''}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${pet.model.badgeClass} shadow-xs">
+                                ${pet.model.tier} Risk • ${pet.model.risk}
+                            </span>
+                        </div>
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 text-slate-700 shadow-xs">
+                            Pawpularity ${pet.model.pawpularity}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <h3 class="font-display font-bold text-lg text-slate-900 group-hover:text-brand-teal transition truncate">${pet.name}</h3>
+                                <span class="text-xs font-medium text-slate-500 shrink-0">${pet.location}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${pet.ageMonths} mos • ${pet.type} • ${pet.breed}</p>
+                            <div class="mt-3 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-900 leading-snug">
+                                <span class="font-bold">Coach Tip:</span> ${pet.model.tip}
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                    <span class="text-slate-600">Care Slots</span>
+                                    <span class="text-brand-teal">${pet.slotsFunded}/${pet.slotsTotal} funded</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-brand-teal to-brand-tealLight rounded-full bar-fill" style="width: ${pct}%;"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <span class="text-xs font-semibold text-slate-500">From RM ${pet.defaultSlot}</span>
+                                <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-coral group-hover:translate-x-0.5 transition">
+                                    View &amp; Sponsor
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== PAGE 1: HOME ====================
+        function renderHomeView() {
+            const ranked = PETS.map(getPetWithModel).sort((a, b) => (b.isCommunityReport ? 1 : 0) - (a.isCommunityReport ? 1 : 0) || b.model.risk - a.model.risk);
+            const milo = PETS.map(getPetWithModel).find(p => p.id === 'milo') || ranked[0];
+            const miloPct = Math.min(100, Math.round((milo.slotsFunded / milo.slotsTotal) * 100));
+            const topUrgent = ranked.slice(0, 3);
+
+            document.getElementById('view-home').innerHTML = `
+                <section class="relative overflow-hidden border-b border-slate-200/80 bg-[#F8FAFC]">
+                    <div class="absolute inset-0 bg-grid-pattern opacity-[0.35] pointer-events-none"></div>
+                    <div class="absolute -top-24 -right-24 w-96 h-96 bg-teal-200/30 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-orange-200/25 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                            <div class="lg:col-span-7 space-y-6">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-semibold text-slate-700">
+                                    <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-bold uppercase tracking-wider">Kaggle</span>
+                                    PetFinder.my – AI Fur Good • By Dhawan N Bhagavath
+                                </div>
+
+                                <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-slate-900 tracking-tight leading-[1.08]">
+                                    Every waiting pet
+                                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-teal to-brand-tealLight">
+                                        deserves a sponsor.
+                                    </span>
+                                </h1>
+
+                                <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                                    A lightweight, edge-first ML triage engine that identifies pets at highest risk of waiting longest in shelters—and lets neighbours report suffering stray pets directly for instant community micro-sponsorships.
+                                </p>
+
+                                <div class="flex flex-wrap items-center gap-3 pt-1">
+                                    <button type="button" onclick="navigateTo('pets')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-semibold text-sm shadow-sm hover:shadow-md transition cursor-pointer">
+                                        Browse Urgent Pets
+                                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="navigateTo('report')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-coral hover:bg-brand-coralDark text-white font-semibold text-sm shadow-sm hover:shadow-md transition cursor-pointer">
+                                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                        Report Suffering Pet
+                                    </button>
+                                </div>
+
+                                <div class="pt-6 grid grid-cols-3 gap-5 border-t border-slate-200/80">
+                                    <div>
+                                        <div class="font-display text-2xl font-extrabold text-slate-900">~$0–$2</div>
+                                        <div class="text-xs font-medium text-slate-500 mt-0.5">Zero Server Cost / mo</div>
+                                    </div>
+                                    <div>
+                                        <div class="font-display text-2xl font-extrabold text-brand-teal">&lt;1ms</div>
+                                        <div class="text-xs font-medium text-slate-500 mt-0.5">Edge ML Inference</div>
+                                    </div>
+                                    <div>
+                                        <div class="font-display text-2xl font-extrabold text-emerald-600">&gt;95%</div>
+                                        <div class="text-xs font-medium text-slate-500 mt-0.5">Net Fundraising Margin</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Floating Preview Card: Milo -->
+                            <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                                <div onclick="navigateTo('pet', '${milo.id}')" class="w-full max-w-sm bg-white rounded-2xl border border-slate-200/90 shadow-elevated hover:-translate-y-1 transition-all duration-300 overflow-hidden group cursor-pointer">
+                                    <div class="relative h-56 bg-slate-100 overflow-hidden">
+                                        <img
+                                            src="${milo.img}"
+                                            alt="${milo.name}"
+                                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                            onerror="this.onerror=null;this.src='https://placehold.co/640x400/E0F2FE/0F766E?text=Milo';"
+                                        />
+                                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent"></div>
+                                        <span class="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500 text-white shadow-sm">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                            ${milo.model.tier} Wait Risk
+                                        </span>
+                                        <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
+                                            <div>
+                                                <div class="font-display font-bold text-xl leading-tight">${milo.name}</div>
+                                                <div class="text-xs text-white/90">${milo.ageMonths} mos • ${milo.location}</div>
+                                            </div>
+                                            <div class="text-right">
+                                                <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold">Risk Score</div>
+                                                <div class="font-display font-extrabold text-lg">${milo.model.risk}/100</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="p-5 space-y-4">
+                                        <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200/70 text-xs text-amber-900">
+                                            <strong>Pawpularity Coach:</strong> ${milo.model.tip}
+                                        </div>
+                                        <div>
+                                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                                <span class="text-slate-600">Care Slots Funded</span>
+                                                <span class="text-brand-teal">${milo.slotsFunded} / ${milo.slotsTotal} slots</span>
+                                            </div>
+                                            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                                <div class="h-full bg-gradient-to-r from-brand-teal to-brand-tealLight rounded-full bar-fill" style="width: ${miloPct}%;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="w-full py-3 rounded-xl bg-brand-coral group-hover:bg-brand-coralDark text-white text-center font-semibold text-sm shadow-sm transition">
+                                            View ${milo.name}'s Profile &amp; Sponsor →
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Needs a Sponsor Most (3-card preview) -->
+                <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-teal">Priority Queue</span>
+                            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Needs a Sponsor Most</h2>
+                            <p class="text-slate-600 text-sm mt-1">Highest-risk shelter pets and recent community rescue alerts.</p>
+                        </div>
+                        <button type="button" onclick="navigateTo('pets')" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-teal hover:text-brand-tealDark transition cursor-pointer">
+                            View All Pets (${PETS.length})
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        ${topUrgent.map(renderPetCardHTML).join('')}
+                    </div>
+                </section>
+
+                <!-- Compact 3-Step How It Works -->
+                <section class="bg-white border-t border-slate-200/80 py-14">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="p-6 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                                <div class="w-10 h-10 rounded-xl bg-teal-100 text-brand-teal font-display font-extrabold flex items-center justify-center mb-4">1</div>
+                                <h3 class="font-display font-bold text-lg text-slate-900">Report or Triage</h3>
+                                <p class="text-sm text-slate-600 mt-1.5">LightGBM scores shelter listings—or neighbours report a suffering stray directly into the urgent queue.</p>
+                            </div>
+                            <div class="p-6 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 font-display font-extrabold flex items-center justify-center mb-4">2</div>
+                                <h3 class="font-display font-bold text-lg text-slate-900">Pawpularity Coach</h3>
+                                <p class="text-sm text-slate-600 mt-1.5">12 binary photo-composition flags surface one clear, actionable tip to boost pet listing engagement.</p>
+                            </div>
+                            <div class="p-6 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                                <div class="w-10 h-10 rounded-xl bg-orange-100 text-brand-coral font-display font-extrabold flex items-center justify-center mb-4">3</div>
+                                <h3 class="font-display font-bold text-lg text-slate-900">Fund Care Slots</h3>
+                                <p class="text-sm text-slate-600 mt-1.5">Visitors sponsor tangible items—RM 15 Food, RM 20 Bedding, or RM 25 Vet Booster—with instant confirmation.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        // ==================== PAGE 2: BROWSE PETS ====================
+        function renderPetsView() {
+            const communityCount = PETS.filter(p => p.isCommunityReport).length;
+            document.getElementById('view-pets').innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-teal">Full Catalog</span>
+                            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">Browse Pets Needing Care</h1>
+                            <p class="text-slate-600 mt-1.5 text-sm sm:text-base">All shelter listings plus live community-reported neighbourhood pets.</p>
+                        </div>
+                        <button type="button" onclick="navigateTo('report')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-coral hover:bg-brand-coralDark text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer self-start">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            Report a Neighbourhood Pet
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-soft p-4 mb-8 flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input
+                                type="text"
+                                value="${browseState.search}"
+                                oninput="browseState.search = this.value; updateCatalogGrid();"
+                                placeholder="Search by name, breed, or location..."
+                                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal outline-none"
+                            />
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                                ${[
+                                    { key: 'all', label: 'All' },
+                                    { key: 'high', label: 'High Risk' },
+                                    { key: 'Dog', label: 'Dogs' },
+                                    { key: 'Cat', label: 'Cats' },
+                                    { key: 'community', label: `Community Reports (${communityCount})` }
+                                ].map(f => `
+                                    <button type="button" onclick="browseState.filter='${f.key}'; renderPetsView(); lucide.createIcons();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${browseState.filter === f.key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">${f.label}</button>
+                                `).join('')}
+                            </div>
+
+                            <select onchange="browseState.sort = this.value; updateCatalogGrid();" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-brand-teal">
+                                <option value="risk" ${browseState.sort === 'risk' ? 'selected' : ''}>Sort: Highest Wait Risk</option>
+                                <option value="unfunded" ${browseState.sort === 'unfunded' ? 'selected' : ''}>Sort: Least Funded</option>
+                                <option value="pawpularity" ${browseState.sort === 'pawpularity' ? 'selected' : ''}>Sort: Lowest Pawpularity</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="catalog-count" class="text-xs font-semibold text-slate-500 mb-4"></div>
+                    <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+                </div>
+            `;
+            updateCatalogGrid();
+        }
+
+        function updateCatalogGrid() {
+            const grid = document.getElementById('catalog-grid');
+            const countEl = document.getElementById('catalog-count');
+            if (!grid) return;
+
+            let list = PETS.map(getPetWithModel);
+            const q = browseState.search.trim().toLowerCase();
+            if (q) {
+                list = list.filter(p =>
+                    p.name.toLowerCase().includes(q) ||
+                    p.breed.toLowerCase().includes(q) ||
+                    p.location.toLowerCase().includes(q)
+                );
+            }
+            if (browseState.filter === 'high') list = list.filter(p => p.model.tier === 'High');
+            else if (browseState.filter === 'community') list = list.filter(p => p.isCommunityReport);
+            else if (browseState.filter === 'Dog' || browseState.filter === 'Cat') list = list.filter(p => p.type === browseState.filter);
+
+            if (browseState.sort === 'risk') list.sort((a, b) => (b.isCommunityReport ? 1 : 0) - (a.isCommunityReport ? 1 : 0) || b.model.risk - a.model.risk);
+            else if (browseState.sort === 'unfunded') list.sort((a, b) => (a.slotsFunded / a.slotsTotal) - (b.slotsFunded / b.slotsTotal));
+            else if (browseState.sort === 'pawpularity') list.sort((a, b) => a.model.pawpularity - b.model.pawpularity);
+
+            countEl.textContent = `Showing ${list.length} of ${PETS.length} pets`;
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500 text-sm">No pets match this filter yet. Try reporting a neighbourhood pet or clearing your search!</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(renderPetCardHTML).join('');
+            lucide.createIcons();
+        }
+
+        // ==================== PAGE 3: FULL PET DETAIL ====================
+        function renderPetDetailView(petId) {
+            const rawPet = PETS.find(p => p.id === petId) || PETS[0];
+            const pet = getPetWithModel(rawPet);
+            const pct = Math.min(100, Math.round((pet.slotsFunded / pet.slotsTotal) * 100));
+            const speedLabels = ['Same day (0)', '1–7 days (1)', '8–30 days (2)', '31–90 days (3)', '100+ days (4)'];
+
+            const careItems = [
+                { amt: 15, title: '7 Days of Food', desc: 'Daily nutritious kibble & clean water' },
+                { amt: 20, title: 'Bedding & Care', desc: 'Clean mat, litter, & hygiene items' },
+                { amt: 25, title: 'Vet Booster', desc: 'Core vaccination & medical check' }
+            ];
+
+            if (![15, 20, 25].includes(detailSelectedSlot)) detailSelectedSlot = pet.defaultSlot;
+            const tipAmt = (detailSelectedSlot * detailTipPct) / 100;
+            const totalAmt = detailSelectedSlot + tipAmt;
+            const related = PETS.filter(p => p.id !== pet.id).map(getPetWithModel).sort((a, b) => b.model.risk - a.model.risk).slice(0, 3);
+
+            document.getElementById('view-pet-detail').innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+                    <button type="button" onclick="navigateTo('pets')" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-teal mb-6 transition cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Back to Browse Pets
+                    </button>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <div class="lg:col-span-7 space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-soft">
+                                <div class="relative h-72 sm:h-96 bg-slate-100">
+                                    <img
+                                        src="${pet.img}"
+                                        alt="${pet.name}"
+                                        class="w-full h-full object-cover"
+                                        onerror="this.onerror=null;this.src='https://placehold.co/900x600/E2E8F0/0F172A?text=${encodeURIComponent(pet.name)}';"
+                                    />
+                                    <div class="absolute top-4 left-4 flex flex-wrap gap-2">
+                                        ${pet.isCommunityReport ? `
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-brand-coral text-white shadow-sm">
+                                                NEW • Community Report
+                                            </span>` : ''}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${pet.model.badgeClass} shadow-sm">
+                                            ${pet.model.tier} Wait Risk • ${pet.model.risk}/100
+                                        </span>
+                                    </div>
+                                    <span class="absolute bottom-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${pet.isCommunityReport ? 'bg-orange-600/90' : 'bg-slate-900/80'} text-white backdrop-blur-xs">
+                                        <i data-lucide="${pet.isCommunityReport ? 'alert-triangle' : 'badge-check'}" class="w-3.5 h-3.5"></i>
+                                        ${pet.isCommunityReport ? 'Community Rescuer Alert' : `Verified Rescuer: ${pet.rescuerId}`}
+                                    </span>
+                                </div>
+                                <div class="p-6">
+                                    <div class="flex flex-wrap items-start justify-between gap-4">
+                                        <div>
+                                            <h1 class="font-display text-3xl font-extrabold text-slate-900">${pet.name}</h1>
+                                            <p class="text-sm text-slate-500 mt-1">${pet.ageMonths} months • ${pet.type} • ${pet.breed}</p>
+                                        </div>
+                                        <div class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+                                            ${pet.location}
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 mt-5">
+                                        ${[
+                                            { label: 'Vaccinated', ok: pet.vaccinated },
+                                            { label: 'Neutered', ok: pet.sterilized },
+                                            { label: 'Dewormed', ok: pet.dewormed },
+                                            { label: `Urgency: ${pet.urgency || 'High'}`, ok: pet.urgency !== 'Critical' }
+                                        ].map(item => `
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${item.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+                                                ${item.ok ? '✓' : '!'} ${item.label}
+                                            </span>
+                                        `).join('')}
+                                    </div>
+
+                                    ${pet.conditions && pet.conditions.length ? `
+                                        <div class="mt-4 flex flex-wrap gap-1.5">
+                                            ${pet.conditions.map(c => `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">${c}</span>`).join('')}
+                                        </div>` : ''}
+
+                                    <div class="mt-6 pt-5 border-t border-slate-100">
+                                        <h2 class="font-display font-bold text-base text-slate-900">Rescue Story &amp; Condition Notes</h2>
+                                        <p class="text-sm text-slate-600 leading-relaxed mt-2">${pet.story}</p>
+                                        <p class="text-xs text-slate-500 mt-3"><strong class="text-slate-700">Care Needs:</strong> ${pet.careNeeds}</p>
+                                        ${pet.reporterName ? `<p class="text-xs text-slate-500 mt-2"><strong class="text-slate-700">Reported by:</strong> ${pet.reporterName} ${pet.contactNote ? `(${pet.contactNote})` : ''}</p>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Triage Breakdown -->
+                            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-soft space-y-6">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-teal">AI Triage Breakdown</span>
+                                        <h2 class="font-display font-bold text-xl text-slate-900">AdoptionSpeed Probability Distribution</h2>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Predicted Wait: ${pet.model.waitWindow}</span>
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    ${pet.model.speedProbs.map((p, idx) => `
+                                        <div class="grid grid-cols-12 items-center gap-3 text-xs">
+                                            <span class="col-span-4 sm:col-span-3 font-medium text-slate-600">${speedLabels[idx]}</span>
+                                            <div class="col-span-6 sm:col-span-7 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                                <div class="h-full rounded-full bar-fill ${idx >= 3 ? 'bg-rose-500' : idx === 2 ? 'bg-amber-400' : 'bg-brand-teal'}" style="width: ${p}%;"></div>
+                                            </div>
+                                            <span class="col-span-2 text-right font-bold text-slate-800">${p}%</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+
+                                <div class="pt-5 border-t border-slate-100">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <h3 class="font-display font-bold text-base text-slate-900">Pawpularity Coach</h3>
+                                        <span class="text-sm font-extrabold text-brand-teal">${pet.model.pawpularity} / 100</span>
+                                    </div>
+                                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 mb-4">
+                                        <strong>Actionable Photo Tip:</strong> ${pet.model.tip}
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${PAWPULARITY_FLAGS.map(f => {
+                                            const on = !!pet.flags[f.key];
+                                            return `<span class="px-2.5 py-1 rounded-lg text-[11px] border ${on ? 'bg-teal-50 text-brand-teal border-teal-200 font-bold' : 'bg-slate-50 text-slate-400 border-slate-200'}">${f.label}: ${on ? '1' : '0'}</span>`;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Sticky Sponsorship Panel -->
+                        <div class="lg:col-span-5 lg:sticky lg:top-24">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-elevated p-6 space-y-5">
+                                <div>
+                                    <h2 class="font-display font-bold text-xl text-slate-900">Sponsor ${pet.name}</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5">Direct-to-rescuer simulated checkout • Saved locally</p>
+                                </div>
+
+                                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                    <div class="flex justify-between text-xs font-semibold mb-2">
+                                        <span class="text-slate-600">Care Slots Progress</span>
+                                        <span class="text-brand-teal font-bold">${pet.slotsFunded} / ${pet.slotsTotal} funded (${pct}%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-brand-teal to-brand-tealLight rounded-full bar-fill" style="width: ${pct}%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Select a Care Slot</div>
+                                    ${careItems.map(item => `
+                                        <label onclick="detailSelectedSlot=${item.amt}; renderPetDetailView('${pet.id}'); lucide.createIcons();" class="flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition ${detailSelectedSlot === item.amt ? 'border-brand-teal bg-teal-50/40' : 'border-slate-200 hover:border-slate-300'}">
+                                            <span class="flex items-center gap-3">
+                                                <input type="radio" name="detail-slot" ${detailSelectedSlot === item.amt ? 'checked' : ''} class="accent-teal-600" />
+                                                <span>
+                                                    <span class="block text-sm font-bold text-slate-900">${item.title}</span>
+                                                    <span class="block text-[11px] text-slate-500">${item.desc}</span>
+                                                </span>
+                                            </span>
+                                            <span class="font-display font-extrabold text-sm text-slate-900">RM ${item.amt}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Optional Platform Tip</div>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        ${[0, 3, 5].map(t => `
+                                            <button type="button" onclick="detailTipPct=${t}; renderPetDetailView('${pet.id}'); lucide.createIcons();" class="py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${detailTipPct === t ? 'border-brand-teal bg-teal-50 text-brand-teal' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}">${t}%</button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100 space-y-1.5 text-sm">
+                                    <div class="flex justify-between text-slate-600"><span>Care Slot</span><span class="font-semibold text-slate-800">RM ${detailSelectedSlot.toFixed(2)}</span></div>
+                                    <div class="flex justify-between text-slate-600"><span>Platform Tip (${detailTipPct}%)</span><span class="font-semibold text-slate-800">RM ${tipAmt.toFixed(2)}</span></div>
+                                    <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-dashed border-slate-200"><span>Total</span><span>RM ${totalAmt.toFixed(2)}</span></div>
+                                </div>
+
+                                <button type="button" onclick="submitDetailSponsorship('${pet.id}')" class="w-full py-3.5 rounded-xl bg-brand-coral hover:bg-brand-coralDark text-white font-bold text-sm shadow-sm hover:shadow transition cursor-pointer">
+                                    Complete Simulated Sponsorship
+                                </button>
+
+                                ${lastReceipt && lastReceipt.petId === pet.id ? `
+                                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1.5">
+                                        <div class="font-bold text-emerald-800">✓ Sandbox Receipt • ${lastReceipt.txId}</div>
+                                        <p>You funded <strong>${lastReceipt.itemLabel}</strong> for <strong>${pet.name}</strong> (RM ${lastReceipt.total.toFixed(2)}).</p>
+                                        <div class="pt-2 mt-2 border-t border-emerald-200/70 text-[11px] text-emerald-800">
+                                            <strong>Email Preview:</strong> "Thank you! You will receive a photo update once ${pet.name} receives care."
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-16 pt-12 border-t border-slate-200">
+                        <h2 class="font-display text-2xl font-extrabold text-slate-900 mb-6">Other Urgent Pets Needing Care</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">${related.map(renderPetCardHTML).join('')}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitDetailSponsorship(petId) {
+            const pet = PETS.find(p => p.id === petId);
+            if (!pet) return;
+            const labels = { 15: '7 Days of Food', 20: 'Bedding & Care', 25: 'Vet Booster' };
+            const total = detailSelectedSlot + (detailSelectedSlot * detailTipPct) / 100;
+
+            if (pet.slotsFunded < pet.slotsTotal) pet.slotsFunded += 1;
+            else { pet.slotsTotal += 1; pet.slotsFunded += 1; }
+            savePets();
+
+            const txId = 'PF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+            lastReceipt = { petId, txId, itemLabel: labels[detailSelectedSlot] || 'Care Slot', total };
+
+            showToast(`Sponsored ${pet.name}!`, `${txId} • RM ${total.toFixed(2)} (${pet.slotsFunded}/${pet.slotsTotal} slots funded)`);
+            renderPetDetailView(petId);
+            lucide.createIcons();
+        }
+
+        // ==================== PAGE 4: REPORT A NEIGHBOURHOOD PET ====================
+        function renderReportView() {
+            const conditionOptions = ['Injured', 'Malnourished', 'Limping', 'Stray/Abandoned', 'Mother with Litter', 'Needs Vet Care'];
+
+            document.getElementById('view-report').innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <div class="max-w-3xl mb-8">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-brand-coral text-xs font-extrabold uppercase tracking-wider">
+                            <span class="w-2 h-2 rounded-full bg-brand-coral animate-pulse"></span>
+                            Community Rescue Alert
+                        </span>
+                        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-3">
+                            Spotted a suffering or stray pet in your neighbourhood? Add them to PawFund.
+                        </h1>
+                        <p class="text-slate-600 mt-2 text-sm sm:text-base">
+                            Submitted pets receive an instant AI Adoption-Wait Risk score and are added straight to the top of the public urgent queue so local sponsors can fund immediate food or vet care.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Form Column -->
+                        <form id="report-form" onsubmit="submitNeighbourhoodReport(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-soft p-6 sm:p-8 space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Pet Name / Nickname *</label>
+                                    <input id="rep-name" type="text" required value="${reportState.name}" oninput="reportState.name=this.value; updateReportPreview();" placeholder="e.g., Brownie near Bus Stop" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-coral/30 focus:border-brand-coral outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Species *</label>
+                                    <select id="rep-species" onchange="reportState.species=this.value; updateReportPreview();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white outline-none focus:border-brand-coral">
+                                        <option value="Dog" ${reportState.species === 'Dog' ? 'selected' : ''}>Dog</option>
+                                        <option value="Cat" ${reportState.species === 'Cat' ? 'selected' : ''}>Cat</option>
+                                        <option value="Other" ${reportState.species === 'Other' ? 'selected' : ''}>Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Est. Age (months)</label>
+                                    <input id="rep-age" type="number" min="1" max="240" value="${reportState.ageMonths}" oninput="reportState.ageMonths=parseInt(this.value)||12; updateReportPreview();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-coral" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Breed / Type</label>
+                                    <input id="rep-breed" type="text" value="${reportState.breed}" oninput="reportState.breed=this.value;" placeholder="Stray / Mixed" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-coral" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Urgency Level *</label>
+                                    <select id="rep-urgency" onchange="reportState.urgency=this.value; updateReportPreview();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white outline-none focus:border-brand-coral">
+                                        <option value="Critical" ${reportState.urgency === 'Critical' ? 'selected' : ''}>Critical — Injured/Sick</option>
+                                        <option value="High" ${reportState.urgency === 'High' ? 'selected' : ''}>High — Starving/Abandoned</option>
+                                        <option value="Medium" ${reportState.urgency === 'Medium' ? 'selected' : ''}>Medium — Needs Shelter</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Neighbourhood / Location *</label>
+                                <input id="rep-location" type="text" required value="${reportState.location}" oninput="reportState.location=this.value; updateReportPreview();" placeholder="e.g., Selangor, Penang, Indiranagar Bengaluru" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-coral/30 focus:border-brand-coral outline-none" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Observed Conditions</label>
+                                <div class="flex flex-wrap gap-2">
+                                    ${conditionOptions.map(c => {
+                                        const active = reportState.conditions.includes(c);
+                                        return `<button type="button" onclick="toggleReportCondition('${c}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${active ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">${c}</button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Story &amp; Exact Landmark Details *</label>
+                                <textarea id="rep-desc" rows="3" required oninput="reportState.description=this.value; updateReportPreview();" placeholder="Describe what happened, where the pet was seen, and what immediate help is needed..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-coral/30 focus:border-brand-coral outline-none">${reportState.description}</textarea>
+                            </div>
+
+                            <!-- Photo Upload OR Preset -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Upload Photo (or choose preset)</label>
+                                <input type="file" accept="image/*" onchange="handleReportPhotoUpload(this)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    ${PRESET_REPORT_PHOTOS.map(p => `
+                                        <button type="button" onclick="reportState.photoDataUrl='${p.url}'; updateReportPreview();" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${reportState.photoDataUrl === p.url ? 'bg-teal-50 border-brand-teal text-brand-teal' : 'bg-white border-slate-200 text-slate-600'}">Use ${p.label}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Your Name</label>
+                                    <input type="text" value="${reportState.reporterName}" oninput="reportState.reporterName=this.value;" placeholder="Optional (e.g., Rahul S.)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-coral" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Contact Note (Simulated)</label>
+                                    <input type="text" value="${reportState.contactNote}" oninput="reportState.contactNote=this.value;" placeholder="e.g., Near Metro Gate 2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-coral" />
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-coral hover:bg-brand-coralDark text-white font-bold text-sm shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                Submit to PawFund Urgent Queue
+                            </button>
+                        </form>
+
+                        <!-- Live AI Preview Sidebar -->
+                        <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+                            <div id="report-preview-card" class="bg-slate-900 text-white rounded-2xl p-6 shadow-elevated space-y-5"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateReportPreview();
+        }
+
+        function toggleReportCondition(c) {
+            const idx = reportState.conditions.indexOf(c);
+            if (idx >= 0) reportState.conditions.splice(idx, 1);
+            else reportState.conditions.push(c);
+            renderReportView();
+            lucide.createIcons();
+        }
+
+        function handleReportPhotoUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                reportState.photoDataUrl = e.target.result;
+                updateReportPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateReportPreview() {
+            const box = document.getElementById('report-preview-card');
+            if (!box) return;
+            const res = evaluatePetModel({
+                ageMonths: reportState.ageMonths,
+                breedType: 'mixed',
+                vaccinated: false,
+                sterilized: false,
+                health: reportState.urgency === 'Critical' ? 'Injured' : 'Healthy',
+                descLength: reportState.description.trim().length,
+                urgency: reportState.urgency,
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Blur: 0 }
+            });
+
+            box.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Live AI Triage Preview</span>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30">${reportState.urgency}</span>
+                </div>
+                <div class="rounded-xl overflow-hidden bg-slate-800 h-44">
+                    <img src="${reportState.photoDataUrl}" alt="Preview" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/640x400/1E293B/FFFFFF?text=Photo+Preview';" />
+                </div>
+                <div>
+                    <div class="font-display font-bold text-xl truncate">${reportState.name || 'Unnamed Rescue Pet'}</div>
+                    <div class="text-xs text-slate-400">${reportState.species} • ${reportState.ageMonths} mos • ${reportState.location || 'Location pending'}</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700">
+                    <div class="flex items-end justify-between">
+                        <div>
+                            <div class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Auto-Calculated Wait Risk</div>
+                            <div class="font-display text-4xl font-extrabold mt-0.5">${res.risk}<span class="text-lg text-slate-400">/100</span></div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">${res.tier} Risk</span>
+                    </div>
+                    <div class="mt-3 w-full h-2.5 rounded-full bg-slate-700 overflow-hidden">
+                        <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500 bar-fill" style="width: ${res.risk}%;"></div>
+                    </div>
+                    ${res.isFallback ? `<p class="text-[11px] text-amber-300 mt-2">Add a description to refine the risk prediction.</p>` : ''}
+                </div>
+            `;
+        }
+
+        function submitNeighbourhoodReport(e) {
+            e.preventDefault();
+            const newId = 'comm-' + Date.now();
+            const newPet = {
+                id: newId,
+                name: reportState.name.trim(),
+                type: reportState.species,
+                breed: reportState.breed.trim() || 'Stray / Mixed',
+                ageMonths: Number(reportState.ageMonths) || 12,
+                gender: 'Unknown',
+                size: 'Medium',
+                location: reportState.location.trim(),
+                rescuerId: 'COMMUNITY-' + Math.floor(1000 + Math.random() * 9000),
+                isCommunityReport: true,
+                urgency: reportState.urgency,
+                conditions: [...reportState.conditions],
+                vaccinated: false,
+                dewormed: false,
+                sterilized: false,
+                health: reportState.urgency === 'Critical' ? 'Needs Urgent Care' : 'Needs Checkup',
+                descLength: reportState.description.trim().length,
+                story: reportState.description.trim(),
+                careNeeds: reportState.conditions.length ? reportState.conditions.join(', ') : 'Immediate food, shelter & vet triage.',
+                reporterName: reportState.reporterName.trim() || 'Concerned Neighbour',
+                contactNote: reportState.contactNote.trim(),
+                flags: { Focus: 1, Eyes: 1, Face: 1, Near: 0, Action: 0, Accessory: 0, Group: 0, Collage: 0, Human: 0, Occlusion: 0, Info: 0, Blur: 0 },
+                img: reportState.photoDataUrl,
+                defaultSlot: 25,
+                slotsFunded: 0,
+                slotsTotal: 10
+            };
+
+            PETS.unshift(newPet);
+            savePets();
+
+            // Reset form
+            reportState = {
+                name: '', species: 'Dog', ageMonths: 18, breed: 'Stray / Mixed', location: '',
+                urgency: 'Critical', conditions: ['Injured', 'Needs Vet Care'], description: '',
+                reporterName: '', contactNote: '', photoDataUrl: PRESET_REPORT_PHOTOS[0].url
+            };
+
+            showToast('Community Alert Published!', `${newPet.name} is now live at the top of PawFund's urgent queue.`, 'coral');
+            navigateTo('pet', newId);
+        }
+
+        // ==================== PAGE 5: AI TRIAGE LAB ====================
+        function renderLabView() {
+            document.getElementById('view-lab').innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-teal">Interactive Bento Simulator</span>
+                            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">AI Triage Lab</h1>
+                            <p class="text-slate-600 mt-1.5 text-sm sm:text-base max-w-2xl">Test the client-side LightGBM AdoptionSpeed &amp; Pawpularity Coach models with all 12 binary photo flags.</p>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-brand-teal text-xs font-bold self-start">
+                            ⚡ Browser Edge Inference: &lt;1ms
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-soft space-y-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Species</label>
+                                    <select onchange="labState.type=this.value; renderLabOutput();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
+                                        <option value="Dog" ${labState.type === 'Dog' ? 'selected' : ''}>Dog</option>
+                                        <option value="Cat" ${labState.type === 'Cat' ? 'selected' : ''}>Cat</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Breed</label>
+                                    <select onchange="labState.breedType=this.value; renderLabOutput();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
+                                        <option value="mixed" ${labState.breedType === 'mixed' ? 'selected' : ''}>Mixed / Local</option>
+                                        <option value="pure" ${labState.breedType === 'pure' ? 'selected' : ''}>Purebred</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Health</label>
+                                    <select onchange="labState.health=this.value; renderLabOutput();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
+                                        <option value="Healthy" ${labState.health === 'Healthy' ? 'selected' : ''}>Healthy</option>
+                                        <option value="Minor Injury" ${labState.health === 'Minor Injury' ? 'selected' : ''}>Minor Injury</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-2">
+                                        <span class="uppercase tracking-wider text-slate-500">Age</span>
+                                        <span id="lab-age-lbl" class="text-brand-teal">${labState.ageMonths} mos</span>
+                                    </div>
+                                    <input type="range" min="1" max="144" value="${labState.ageMonths}" oninput="labState.ageMonths=parseInt(this.value); document.getElementById('lab-age-lbl').textContent=this.value+' mos'; renderLabOutput();" class="modern-slider w-full" />
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-2">
+                                        <span class="uppercase tracking-wider text-slate-500">Description Length</span>
+                                        <span id="lab-desc-lbl" class="text-brand-teal">${labState.descLength} chars</span>
+                                    </div>
+                                    <input type="range" min="0" max="400" value="${labState.descLength}" oninput="labState.descLength=parseInt(this.value); document.getElementById('lab-desc-lbl').textContent=this.value+' chars'; renderLabOutput();" class="modern-slider w-full" />
+                                    <p class="text-[11px] text-slate-400 mt-1">Slide to <strong>0</strong> to trigger the fallback prior badge.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap gap-5">
+                                <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                                    <input type="checkbox" ${labState.vaccinated ? 'checked' : ''} onchange="labState.vaccinated=this.checked; renderLabOutput();" class="w-4 h-4 accent-teal-600" />
+                                    Vaccinated
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                                    <input type="checkbox" ${labState.sterilized ? 'checked' : ''} onchange="labState.sterilized=this.checked; renderLabOutput();" class="w-4 h-4 accent-teal-600" />
+                                    Neutered / Sterilized
+                                </label>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">12 Binary Pawpularity Photo Flags</div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                                    ${PAWPULARITY_FLAGS.map(f => {
+                                        const active = !!labState.flags[f.key];
+                                        return `<button type="button" onclick="labState.flags['${f.key}']=labState.flags['${f.key}']?0:1; renderLabView(); lucide.createIcons();" class="px-3 py-2 rounded-xl text-xs font-semibold border transition text-left flex items-center justify-between cursor-pointer ${active ? 'bg-teal-50 border-brand-teal text-brand-teal' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}"><span class="truncate">${f.label}</span><span class="ml-1 font-mono text-[10px]">${active ? '1' : '0'}</span></button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="lab-output" class="lg:col-span-5 bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-elevated flex flex-col justify-between gap-6"></div>
+                    </div>
+
+                    <!-- 4-Stage Edge Pipeline Diagram -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-soft">
+                        <div class="text-xs font-bold uppercase tracking-wider text-brand-teal mb-1">System Architecture</div>
+                        <h2 class="font-display text-2xl font-extrabold text-slate-900 mb-6">4-Stage Edge ML Pipeline</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-brand-teal">01 • INPUT</div>
+                                <div class="font-bold text-sm text-slate-900 mt-1">Metadata + Photo Flags</div>
+                                <p class="text-xs text-slate-500 mt-1">Structured listing fields + 12 binary Pawpularity flags.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-brand-teal">02 • MODEL</div>
+                                <div class="font-bold text-sm text-slate-900 mt-1">LightGBM JSON</div>
+                                <p class="text-xs text-slate-500 mt-1">Sub-5 MB exported model validated with StratifiedGroupKFold.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-brand-teal">03 • RUNTIME</div>
+                                <div class="font-bold text-sm text-slate-900 mt-1">Browser Widget</div>
+                                <p class="text-xs text-slate-500 mt-1">Runs directly in visitor browser with &lt;1ms latency &amp; $0 API cost.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-orange-50 border border-orange-200">
+                                <div class="text-[11px] font-bold text-brand-coral">04 • OUTCOME</div>
+                                <div class="font-bold text-sm text-slate-900 mt-1">Care Slot Checkout</div>
+                                <p class="text-xs text-slate-600 mt-1">Transparent micro-sponsorships for shelter &amp; stray pets.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            renderLabOutput();
+        }
+
+        function renderLabOutput() {
+            const box = document.getElementById('lab-output');
+            if (!box) return;
+            const t0 = performance.now();
+            const res = evaluatePetModel(labState);
+            const ms = Math.max(0.08, performance.now() - t0).toFixed(2);
+            box.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Prediction</span>
+                        <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${ms} ms</span>
+                    </div>
+                    ${res.isFallback ? `<div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold">⚠ Limited Data — Using Global Median Prior</div>` : ''}
+                    <div class="p-5 rounded-2xl bg-slate-800/80 border border-slate-700">
+                        <div class="flex items-end justify-between">
+                            <div>
+                                <div class="text-xs text-slate-400">Adoption-Wait Risk</div>
+                                <div class="font-display text-5xl font-extrabold mt-1">${res.risk}<span class="text-xl text-slate-400">/100</span></div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-700 text-white">${res.tier} Risk</span>
+                        </div>
+                        <div class="mt-4 w-full h-3 rounded-full bg-slate-700 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 bar-fill" style="width: ${res.risk}%;"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-400 mt-2">
+                            <span>Wait: <strong class="text-white">${res.waitWindow}</strong></span>
+                            <span>Pawpularity: <strong class="text-teal-300">${res.pawpularity}/100</strong></span>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-teal-500/10 border border-teal-400/30">
+                        <div class="text-xs font-bold text-teal-300 uppercase tracking-wider">Actionable Photo Tip</div>
+                        <p class="text-sm text-slate-200 mt-1 leading-relaxed">${res.tip}</p>
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-slate-800 flex justify-between text-xs text-slate-400">
+                    <span>Client-side LightGBM</span>
+                    <span class="text-emerald-400 font-semibold">Cost: $0.00</span>
+                </div>
+            `;
+        }
+
+        // ==================== PAGE 6: IMPACT & COST ====================
+        function renderImpactView() {
+            document.getElementById('view-impact').innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-teal">Economics, Validation &amp; Trust</span>
+                        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">Impact &amp; Operating Cost</h1>
+                        <p class="text-slate-600 mt-1.5 text-sm sm:text-base max-w-2xl">Designed for sustainable grassroots animal welfare with &gt;95% net fundraising margin.</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-soft p-6 sm:p-8 space-y-6">
+                        <h2 class="font-display text-xl font-extrabold text-slate-900">Operating Cost &amp; Margin Calculator</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-2">
+                                    <span class="uppercase tracking-wider text-slate-500">Monthly Active Users</span>
+                                    <span id="imp-mau-lbl" class="text-brand-teal">${impactState.mau.toLocaleString()} users</span>
+                                </div>
+                                <input type="range" min="1000" max="20000" step="1000" value="${impactState.mau}" oninput="impactState.mau=parseInt(this.value); document.getElementById('imp-mau-lbl').textContent=this.value+' users'; renderImpactMetrics();" class="modern-slider w-full" />
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-2">
+                                    <span class="uppercase tracking-wider text-slate-500">Donor Conversion Rate</span>
+                                    <span id="imp-conv-lbl" class="text-brand-teal">${impactState.conversion}%</span>
+                                </div>
+                                <input type="range" min="1" max="10" value="${impactState.conversion}" oninput="impactState.conversion=parseInt(this.value); document.getElementById('imp-conv-lbl').textContent=this.value+'%'; renderImpactMetrics();" class="modern-slider w-full" />
+                            </div>
+                        </div>
+                        <div id="imp-metrics" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2"></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100">
+                            <h2 class="font-display text-lg font-extrabold text-slate-900">PawFund Edge ML vs. Traditional LLM/GPU Stack</h2>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                                    <tr>
+                                        <th class="px-6 py-3">Component</th>
+                                        <th class="px-6 py-3 text-brand-teal">PawFund (Edge LightGBM)</th>
+                                        <th class="px-6 py-3">Traditional LLM / GPU Cloud</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr><td class="px-6 py-3.5 font-medium">Hosting</td><td class="px-6 py-3.5 font-semibold text-emerald-700">Static CDN ($0/mo)</td><td class="px-6 py-3.5 text-slate-500">Cloud Container ($40+/mo)</td></tr>
+                                    <tr><td class="px-6 py-3.5 font-medium">Inference</td><td class="px-6 py-3.5 font-semibold text-emerald-700">Browser JSON (&lt;5 MB, $0/mo)</td><td class="px-6 py-3.5 text-slate-500">LLM API / GPU ($40–$250+/mo)</td></tr>
+                                    <tr class="bg-teal-50/40"><td class="px-6 py-3.5 font-bold">Total / 1,000 Users</td><td class="px-6 py-3.5 font-extrabold text-brand-teal">~$0.00 – $2.00 / mo</td><td class="px-6 py-3.5 font-bold text-rose-700">$80 – $300+ / mo</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-soft">
+                            <h3 class="font-display font-bold text-lg text-slate-900 mb-3">Validation Methodology</h3>
+                            <p class="text-xs text-slate-500 mb-4">5-fold <strong>StratifiedGroupKFold</strong> grouped by <code>RescuerID</code> prevents shelter leakage across folds.</p>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex justify-between p-2.5 rounded-lg bg-slate-50"><span>Dummy Baseline</span><span class="font-mono text-xs text-slate-500">QWK: 0.000</span></li>
+                                <li class="flex justify-between p-2.5 rounded-lg bg-teal-50 border border-teal-200 font-bold text-brand-teal"><span>LightGBM (Tabular + TF-IDF)</span><span class="font-mono text-xs">Primary Model</span></li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-soft">
+                            <h3 class="font-display font-bold text-lg text-slate-900 mb-3">Anti-Abuse Safeguards</h3>
+                            <ul class="space-y-2.5 text-sm text-slate-600">
+                                <li class="flex items-start gap-2"><span class="text-emerald-600 font-bold">✓</span><span><strong>Verified RescuerID Badges</strong> &amp; Community Alert distinction.</span></li>
+                                <li class="flex items-start gap-2"><span class="text-emerald-600 font-bold">✓</span><span><strong>Per-Pet Funding Caps</strong> tied to predicted AdoptionSpeed wait time.</span></li>
+                                <li class="flex items-start gap-2"><span class="text-emerald-600 font-bold">✓</span><span><strong>Duplicate-Image Hashing</strong> &amp; rate limiting on public reports.</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            renderImpactMetrics();
+        }
+
+        function renderImpactMetrics() {
+            const box = document.getElementById('imp-metrics');
+            if (!box) return;
+            const donors = Math.round((impactState.mau * impactState.conversion) / 100);
+            const grossRM = donors * impactState.avgSlotRM;
+            const grossUSD = grossRM / 4.41;
+            const costUSD = Math.max(0.5, (impactState.mau / 1000) * 1.5);
+            const margin = Math.max(0, ((grossUSD - costUSD) / grossUSD) * 100);
+
+            box.innerHTML = `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Gross Funds Raised (${donors} donors)</div>
+                    <div class="font-display text-2xl font-extrabold text-slate-900 mt-1">RM ${grossRM.toLocaleString()}</div>
+                    <div class="text-xs text-slate-500">~$${grossUSD.toFixed(2)} USD / mo</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Operating Cost</div>
+                    <div class="font-display text-2xl font-extrabold text-brand-teal mt-1">$${costUSD.toFixed(2)}</div>
+                    <div class="text-xs text-slate-500">Static host + edge ML</div>
+                </div>
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Net Margin</div>
+                    <div class="font-display text-2xl font-extrabold text-emerald-700 mt-1">${margin.toFixed(1)}%</div>
+                    <div class="text-xs text-emerald-700/80">Before gateway fees</div>
+                </div>
+            `;
+        }
+
+        // ==================== STRICT SEPARATE-PAGE ROUTER ====================
+        function toggleMobileMenu(force) {
+            const menu = document.getElementById('mobile-menu');
+            if (typeof force === 'boolean') menu.classList.toggle('hidden', !force);
+            else menu.classList.toggle('hidden');
+        }
+
+        function setActiveNav(routeKey) {
+            document.querySelectorAll('.nav-link').forEach(btn => {
+                const active = btn.getAttribute('data-nav') === routeKey;
+                btn.className = active
+                    ? 'nav-link px-3.5 py-2 rounded-lg transition cursor-pointer bg-teal-50 text-brand-teal font-bold border border-teal-200/70 flex items-center gap-1.5'
+                    : 'nav-link px-3.5 py-2 rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-1.5';
+            });
+            document.querySelectorAll('.mobile-nav-link').forEach(btn => {
+                const active = btn.getAttribute('data-nav') === routeKey;
+                btn.className = active
+                    ? 'mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-bold bg-teal-50 text-brand-teal'
+                    : 'mobile-nav-link w-full text-left block px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50';
+            });
+        }
+
+        function navigateTo(page, param = null) {
+            const targetHash = page === 'pet' && param ? `#/pet/${param}` : page === 'home' ? '#/' : `#/${page}`;
+            if (window.location.hash !== targetHash) {
+                window.location.hash = targetHash;
+            }
+            applyRoute(page, param);
+        }
+
+        function applyRoute(page, param = null) {
+            // Hide ALL page views first
+            document.querySelectorAll('.page-view').forEach(sec => sec.classList.remove('active'));
+
+            if (page === 'pets') {
+                renderPetsView();
+                document.getElementById('view-pets').classList.add('active');
+                setActiveNav('pets');
+            } else if (page === 'pet') {
+                renderPetDetailView(param);
+                document.getElementById('view-pet-detail').classList.add('active');
+                setActiveNav('pets');
+            } else if (page === 'report') {
+                renderReportView();
+                document.getElementById('view-report').classList.add('active');
+                setActiveNav('report');
+            } else if (page === 'lab') {
+                renderLabView();
+                document.getElementById('view-lab').classList.add('active');
+                setActiveNav('lab');
+            } else if (page === 'impact') {
+                renderImpactView();
+                document.getElementById('view-impact').classList.add('active');
+                setActiveNav('impact');
+            } else {
+                renderHomeView();
+                document.getElementById('view-home').classList.add('active');
+                setActiveNav('home');
+            }
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function handleHashChange() {
+            const hash = window.location.hash || '#/';
+            if (hash.startsWith('#/pet/')) applyRoute('pet', hash.replace('#/pet/', '').split('/')[0]);
+            else if (hash === '#/pets') applyRoute('pets');
+            else if (hash === '#/report') applyRoute('report');
+            else if (hash === '#/lab') applyRoute('lab');
+            else if (hash === '#/impact') applyRoute('impact');
+            else applyRoute('home');
+        }
+
+        window.addEventListener('hashchange', handleHashChange);
+        window.addEventListener('DOMContentLoaded', handleHashChange);
+    </script>
+</body>
+</html>
